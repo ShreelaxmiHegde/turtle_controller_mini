@@ -20,33 +20,34 @@ class MoveClient(Node):
     goal_msg.y = y
 
     self._action_client.wait_for_server()
-    self._send_goal_future = self._action_client.send_goal_async(goal_msg)
-    self._send_goal_future.add_done_callback(self.goal_response_callback)
+    return self._action_client.send_goal_async(goal_msg)
     
 
-  def goal_response_callback(self, future):
-    goal_handle = future.result()
+  # def goal_response_callback(self, future):
+  #   goal_handle = future.result()
 
-    if not goal_handle.accepted:
-      self.get_logger().info('Goal Rejected.')
-      return
+  #   if not goal_handle.accepted:
+  #     self.get_logger().info('Goal Rejected.')
+  #     return
 
-    self.get_logger().info('Goal Accepted')
+  #   self.get_logger().info('Goal Accepted')
 
-    self._get_result_future = goal_handle.get_result_async()
-    self._get_result_future.add_done_callback(self.get_result_callback)
+  #   self._get_result_future = goal_handle.get_result_async()
+  #   self._get_result_future.add_done_callback(self.get_result_callback)
 
-  def get_result_callback(self, future):
-    result = future.result().result
-    self.get_logger().info('Result: {0}'.format(result))
-    rclpy.shutdown()
+  # def get_result_callback(self, future):
+  #   result = future.result().result
+  #   self.get_logger().info('Result: {0}'.format(result))
+  #   rclpy.shutdown()
 
 def main(args=None):
   rclpy.init(args=args)
 
   turtle_action_client = MoveClient()
 
-  rclpy.spin(turtle_action_client)
+  future = turtle_action_client.send_goal(2.0, 3.0)
+
+  rclpy.spin_until_future_complete(turtle_action_client, future)
 
 if __name__ == '__main__':
   main()

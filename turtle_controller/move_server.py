@@ -1,9 +1,11 @@
+import math
+
 import rclpy
 import asyncio
 from rclpy.node import Node
 from rclpy.action import ActionServer
-from rclpy.executors import ExternalShutdownException
 from geometry_msgs.msg import Twist
+from turtlesim.msg import Pose
 
 from turtle_interfaces.action import MoveToTarget
 
@@ -25,36 +27,62 @@ class MoveServer(Node):
       10
     )
 
-    self.pos_subscriber = self.create_subscription(
-      Twist,
-      'turtle1/pos',
-      self.position_check,
+    self.pos_subscription = self.create_subscription(
+      Pose,
+      'turtle1/pose',
+      self.pose_callback,
       10
     )
 
-  def position_check(self, ac):
-    msg = Twist()
+    self.x: float
+    self.y: float
+    self.theta: float
+    self.pose_recieved = False
+
+  def pose_callback(self, msg):
+    self.x = msg.x
+    self.y = msg.y
+    self.theta = msg.theta
+
+    self.pose_recieved = True
 
   async def execute_callback(self, goal_handle):
     self.get_logger().info('Executing goal...')
 
-    print(goal_handle.request)
+    feedback_msg = MoveToTarget.Feedback()
+    feedback_msg.distance_remaining = 0.0
+
+    while not self.pose_recieved:
+      await asyncio.sleep(0.1)
+
+    x1 = round(goal_handle.request.x, 1)
+    y1 = round(goal_handle.request.y, 1)
+
+    x2 = round(self.x, 1)
+    y2 = round(self.y, 1)
+
+    # for i in range(2, 4):
+    #   feedback_msg.distance_remaining = goal_handle.request.x*i + goal_handle.request.y*i
+    #   self.get_logger().info('Feedback: {0}'.format(feedback_msg.distance_remaining))
+    #   goal_handle.publish_feedback(feedback_msg)
+    #   time.sleep(1)
+
+    dist = math.sqrt(((x1-x2)*(x1-x2)) + ((y1-y2)*(y1-y2)))
+
+    self.get_logger().info(f"(x1 - x2): {x1} - {x2} = {x1-x2} \n (y1 - y2): {y1} - {y2} = {y1-y2} \n Dist: {dist}")
+
+    
 
     velocity = Twist()
     velocity.linear.x = 2.0
     velocity.angular.z = 0.0 # move in straight line
 
-    for _ in range(30):
-      self.velocity_publisher.publish(velocity)
-      await asyncio.sleep(0.1)
-
-    velocity.linear.x = 0.0
-    velocity.angular.z = 0.0
-
     self.velocity_publisher.publish(velocity)
 
-    result = MoveToTarget.Result()
     goal_handle.succeed()
+
+    result = MoveToTarget.Result()
+    result.message = feedback_msg.distance_remaining
     return result
 
 def main(args=None):
