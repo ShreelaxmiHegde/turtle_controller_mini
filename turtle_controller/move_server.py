@@ -64,6 +64,8 @@ class MoveServer(Node):
     feedback_msg = MoveToTarget.Feedback()
     velocity = Twist()
 
+    self.get_logger().info('calculating... running..')
+
     while True:
       dx = target_x - self.x
       dy = target_y - self.y
@@ -82,6 +84,9 @@ class MoveServer(Node):
       # velocity calculation
       if abs(angular_err) > 0.15:
         velocity.linear.x = 0.0
+        velocity.angular.z = max(-2.0, 4.0*angular_err)
+      else:
+        velocity.linear.x = min(2.0, 1.5*distance)
         velocity.angular.z = max(-2.0, min(2.0, 3.0*angular_err))
 
       # publish velocity
@@ -90,6 +95,8 @@ class MoveServer(Node):
       # send feedback
       feedback_msg.distance_remaining = distance
       goal_handle.publish_feedback(feedback_msg)
+
+      self.get_logger().info(f"\nx: {self.x}, y: {self.y} \nDist: {distance}")
 
       time.sleep(0.05)
 
@@ -101,7 +108,8 @@ class MoveServer(Node):
     goal_handle.succeed()
 
     result = MoveToTarget.Result()
-    result.message = "Turtle reached the goal."
+    result.message = f"Turtle reached the goal"
+    result.success = True
     return result
 
 def main(args=None):
