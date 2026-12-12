@@ -1,4 +1,6 @@
 from setuptools import find_packages, setup
+import os
+from glob import glob
 
 package_name = 'turtle_controller'
 
@@ -10,6 +12,7 @@ setup(
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
+        (os.path.join('share', package_name, 'launch'), glob('launch/*'))
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -25,9 +28,9 @@ setup(
     entry_points={
         'console_scripts': [
             'move = turtle_controller.move:main',
-            'bg_color = turtle_controller.bg_color:main'
+            'bg_color = turtle_controller.bg_color:main',
+            'move_server = turtle_controller.move_server:main',
+            'move_client = turtle_controller.move_client:main'
         ],
     },
 )
-
-'i did all of the commands successfully. but running `ros2 run turtle_controller bg_color` endup in `No executables found`. tell me what the possible causes and solutions. what does the error actually mean?'

@@ -49,7 +49,9 @@ def main(args=None):
 
   action_client = MoveClient()
 
-  action_client.send_goal(9.5, 9.5)
+  target_x = float(input("X coordinate: "))
+  target_y = float(input("Y coordinate: "))
+  action_client.send_goal(target_x, target_y)
 
   rclpy.spin(action_client)
 
